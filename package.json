@@ -1,0 +1,22 @@
+{
+  "name": "flashswipe",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Spaced-repetition (SM-2) flashcard app with Tinder-style swipe UI, offline-first IndexedDB, and AI-generated decks from PDFs",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace apps/backend run dev",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build": "npm --workspace apps/backend run build && npm --workspace apps/web run build",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "npm --workspace apps/backend run prisma:migrate",
+    "db:studio": "npm --workspace apps/backend run prisma:studio",
+    "setup": "npm install && npm run db:migrate"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

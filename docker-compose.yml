@@ -1,0 +1,27 @@
+version: "3.9"
+
+# Optional — most contributors will use their native Homebrew Postgres on :5432.
+# This file is for Linux / Docker users who don't want a local install.
+# Host port is 5434 to avoid clashing with the default 5432 and cafe-vibe's 5433.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: flashswipe-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flashswipe
+      POSTGRES_PASSWORD: flashswipe_dev
+      POSTGRES_DB: flashswipe
+    ports:
+      - "5434:5432"
+    volumes:
+      - flashswipe_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flashswipe -d flashswipe"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  flashswipe_pgdata:

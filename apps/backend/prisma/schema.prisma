@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  decks    Deck[]
+  progress CardProgress[]
+}
+
+model Deck {
+  id          String  @id @default(uuid())
+  ownerId     String
+  owner       User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  isPublic    Boolean @default(false)
+  // 'manual' | 'ai' | 'imported' — useful for analytics + UI badges.
+  source      String  @default("manual")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  cards Flashcard[]
+
+  @@index([ownerId, updatedAt])
+  @@index([isPublic, updatedAt])
+}
+
+model Flashcard {
+  id        String   @id @default(uuid())
+  deckId    String
+  deck      Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  front     String
+  back      String
+  hint      String?
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  progress CardProgress[]
+
+  @@index([deckId, order])
+}
+
+// SM-2 state per (user, card) pair. The unique constraint is the heart of the
+// scheduling engine — every read of "what's due" queries this table.
+model CardProgress {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId          String
+  card            Flashcard @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  repetitions     Int      @default(0)
+  easinessFactor  Float    @default(2.5)
+  // Interval in days until next review. 0 = brand new (never reviewed).
+  interval        Int      @default(0)
+  nextReviewDate  DateTime @default(now())
+  lastReviewedAt  DateTime?
+  lastQuality     Int?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, cardId])
+  @@index([userId, nextReviewDate])
+}
